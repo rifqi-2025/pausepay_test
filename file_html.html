@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PausePay - Pengontrol Keuangan & Paylater</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        /* Hide scrollbar for history list but keep functionality */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-indigo-600 text-white p-4 shadow-md shrink-0">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                PausePay
+            </h1>
+            <p class="text-indigo-100 text-sm hidden sm:block">Aplikasi Rem Belanja & Paylater</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow overflow-auto p-4 md:p-8">
+        <div class="max-w-6xl mx-auto space-y-6">
+            
+            <!-- Dashboard Widgets -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Saldo Utama -->
+                <div class="glass-card rounded-2xl p-6 border-t-4 border-t-blue-500">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Saldo Utama</h3>
+                    <p class="text-3xl font-bold text-gray-800 mt-2" id="ui-balance">Rp 0</p>
+                </div>
+                <!-- Paylater -->
+                <div class="glass-card rounded-2xl p-6 border-t-4 border-t-red-500">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Tagihan Paylater</h3>
+                        <span class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded-full font-medium" id="ui-paylater-limit">Limit: Rp 0</span>
+                    </div>
+                    <p class="text-3xl font-bold text-red-600 mt-2" id="ui-paylater-debt">Rp 0</p>
+                    <div class="flex items-center justify-between mt-1">
+                        <p class="text-xs text-gray-500" id="ui-paylater-due-info">Jatuh Tempo: -</p>
+                        <span id="ui-paylater-due-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-gray-100 font-medium hidden">Dekat Tenggat</span>
+                    </div>
+                    <button onclick="uiController.openPaylaterModal()" class="mt-3 text-sm text-indigo-600 font-medium hover:underline">Bayar Tagihan / Set Limit & Tenggat</button>
+                </div>
+                <!-- Rem Impulsif -->
+                <div class="glass-card rounded-2xl p-6 border-t-4 border-t-emerald-500">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider">Sisa Kuota "Keinginan" (Hari Ini)</h3>
+                    <p class="text-3xl font-bold text-emerald-600 mt-2" id="ui-impulse-budget">Rp 0</p>
+                    <p class="text-xs text-gray-400 mt-1">Total Kuota: <span id="ui-impulse-total" class="font-medium">Rp 0</span> / hari</p>
+                    <button onclick="uiController.openImpulseModal()" class="mt-3 text-sm text-indigo-600 font-medium hover:underline flex items-center gap-1">
+                        ⚙️ Atur Kuota Harian
+                    </button>
+                </div>
+            </div>
+
+            <!-- Actions & History -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Form Input -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="glass-card rounded-2xl p-6">
+                        <h2 class="text-xl font-bold mb-4">Catat Transaksi</h2>
+                        <form id="form-transaction" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Tipe</label>
+                                <select id="input-type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500" onchange="uiController.toggleCategoryField()">
+                                    <option value="income">Pemasukan (Gaji, dll)</option>
+                                    <option value="expense">Pengeluaran (Beli barang)</option>
+                                    <option value="paylater">Gunakan Paylater</option>
+                                </select>
+                            </div>
+                            
+                            <div id="category-container" style="display:none;">
+                                <label class="block text-sm font-medium text-gray-700">Kategori Pengeluaran</label>
+                                <select id="input-category" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500">
+                                    <option value="need">Kebutuhan Pokok (Makan, Tagihan)</option>
+                                    <option value="want">Keinginan (Nongkrong, Fashion, Hobi)</option>
+                                </select>
+                                <p class="text-xs text-gray-500 mt-1">Kategori "Keinginan" akan diawasi oleh Rem Impulsif.</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Deskripsi</label>
+                                <input type="text" id="input-desc" required placeholder="Contoh: Beli Kopi" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Nominal (Rp)</label>
+                                <input type="number" id="input-amount" required min="1" placeholder="50000" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 text-white font-medium py-2 px-4 rounded-lg hover:bg-indigo-700 transition duration-200">
+                                Simpan Transaksi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- History -->
+                <div class="lg:col-span-2 glass-card rounded-2xl p-6 flex flex-col h-[500px]">
+                    <h2 class="text-xl font-bold mb-4">Riwayat Transaksi</h2>
+                    <div class="overflow-y-auto no-scrollbar flex-grow">
+                        <ul id="transaction-list" class="space-y-3">
+                            <!-- Transactions will be injected here via JS -->
+                        </ul>
+                        <div id="empty-state" class="text-center text-gray-400 mt-10 hidden">
+                            <p>Belum ada transaksi tercatat.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Paylater Manager -->
+    <div id="modal-paylater" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl transform transition-all">
+            <h3 class="text-lg font-bold mb-4">Kelola Paylater</h3>
+            
+            <div class="mb-4 p-3 bg-gray-50 rounded-lg border space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Limit Maksimal Paylater (Rp)</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="input-set-limit" class="flex-1 rounded-md border-gray-300 border p-2 text-sm" placeholder="Contoh: 1000000">
+                        <button onclick="uiController.updatePaylaterLimit()" class="bg-gray-800 text-white px-3 py-1.5 rounded-md text-xs hover:bg-gray-700">Set Limit</button>
+                    </div>
+                </div>
+                <div class="border-t pt-2">
+                    <label class="block text-xs font-medium text-gray-700 mb-1">Tanggal Jatuh Tempo Bulanan (1 - 31)</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="input-set-due-day" min="1" max="31" class="flex-1 rounded-md border-gray-300 border p-2 text-sm" placeholder="Contoh: 25">
+                        <button onclick="uiController.updatePaylaterDueDate()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-md text-xs hover:bg-indigo-700">Set Tanggal</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4 p-3 bg-red-50 rounded-lg border border-red-100">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Bayar Tagihan Paylater</label>
+                <p class="text-xs text-red-600 mb-2">Tagihan saat ini: <span id="modal-paylater-debt" class="font-bold">Rp 0</span></p>
+                <div class="flex gap-2">
+                    <input type="number" id="input-pay-debt" class="flex-1 rounded-md border-gray-300 border p-2 text-sm" placeholder="Nominal bayar">
+                    <button onclick="uiController.payPaylaterDebt()" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm hover:bg-red-700">Bayar</button>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">*Pembayaran akan memotong Saldo Utama.</p>
+            </div>
+
+            <button onclick="uiController.closeModals()" class="w-full mt-2 bg-gray-200 text-gray-800 font-medium py-2 rounded-lg hover:bg-gray-300">Tutup</button>
+        </div>
+    </div>
+
+    <!-- Modal: Impulse Budget Manager -->
+    <div id="modal-impulse-setting" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl transform transition-all">
+            <h3 class="text-lg font-bold mb-4">Atur Kuota Belanja "Keinginan"</h3>
+            
+            <div class="mb-4 p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Batas Kuota Harian (Rp)</label>
+                <p class="text-xs text-gray-500 mb-2">Masukkan nominal maksimal untuk belanja impulsif/keinginan yang Anda izinkan per hari.</p>
+                <div class="flex gap-2">
+                    <input type="number" id="input-set-impulse" class="flex-1 rounded-md border-gray-300 border p-2 text-sm" placeholder="Contoh: 150000">
+                    <button onclick="uiController.updateImpulseBudget()" class="bg-emerald-600 text-white px-4 py-2 rounded-md text-sm hover:bg-emerald-700">Simpan</button>
+                </div>
+            </div>
+
+    <!-- Modal: PAYLATER DUE WARNING WITH VIBRATION -->
+    <div id="modal-due-reminder" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl text-center border-2 border-red-500 animate-bounce-short">
+            <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-3 text-red-600 text-3xl">
+                ⏰
+            </div>
+            <h3 class="text-xl font-bold text-red-600 mb-1">PENGINGAT TENGGAT PAYLATER!</h3>
+            <p class="text-sm text-gray-500 mb-3">Sistem mendeteksi tagihan Anda sudah mendekati tanggal jatuh tempo.</p>
+            
+            <div class="bg-red-50 rounded-xl p-4 mb-4 text-left border border-red-200">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-xs text-gray-600">Total Tagihan:</span>
+                    <span id="due-modal-debt" class="font-bold text-red-600 text-base">Rp 0</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-xs text-gray-600">Sisa Waktu:</span>
+                    <span id="due-modal-days" class="font-bold text-red-700 text-xs bg-red-200 px-2 py-0.5 rounded-full">- Hari Lagi</span>
+                </div>
+            </div>
+
+            <p class="text-xs text-gray-500 mb-4">Segera lunasi untuk menghindari denda keterlambatan dan penurunan skor kredit!</p>
+
+            <div class="flex flex-col gap-2">
+                <button onclick="uiController.closeModals(); uiController.openPaylaterModal();" class="w-full bg-red-600 text-white font-bold py-2.5 rounded-lg hover:bg-red-700 transition shadow">
+                    Bayar Tagihan Sekarang
+                </button>
+                <button onclick="uiController.closeModals()" class="w-full bg-gray-100 text-gray-600 font-medium py-2 rounded-lg hover:bg-gray-200 text-xs">
+                    Ingatkan Saya Nanti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: IMPULSE BRAKE WARNING (The Core Feature) -->
+    <div id="modal-impulse" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl text-center">
+            <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-4">
+                <svg class="h-10 w-10 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">REM BELANJA AKTIF! 🛑</h3>
+            <p class="text-gray-600 text-sm mb-4">
+                Tunggu dulu! Transaksi ini masuk kategori <b>Keinginan</b> dan melebihi batas kuota harian Anda. 
+                <br><br>
+                Yakin ini bukan belanja impulsif? Cobalah untuk menahan diri dan pikirkan kembali selama 24 jam ke depan.
+            </p>
+            <div class="flex flex-col gap-3">
+                <button onclick="uiController.cancelImpulsiveTransaction()" class="w-full bg-emerald-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-emerald-600 shadow-lg transform transition active:scale-95">
+                    Oke, Saya Tunda Belanja (Batal)
+                </button>
+                <button onclick="uiController.forceImpulsiveTransaction()" class="w-full bg-transparent border-2 border-red-200 text-red-500 font-medium py-2 px-4 rounded-lg hover:bg-red-50 transition">
+                    Saya Tetap Mau Beli (Paksa)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Generic Message -->
+    <div id="modal-message" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 shadow-2xl text-center">
+            <h3 class="text-lg font-bold text-gray-900 mb-2" id="msg-title">Info</h3>
+            <p class="text-gray-600 text-sm mb-6" id="msg-body">Pesan</p>
+            <button onclick="uiController.closeModals()" class="w-full bg-indigo-600 text-white font-medium py-2 px-4 rounded-lg hover:bg-indigo-700">Tutup</button>
+        </div>
+    </div>
+
+    <script src="script/script.js"></script>
+</body>
+</html>
