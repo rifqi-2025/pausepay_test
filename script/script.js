@@ -200,6 +200,22 @@
                     e.preventDefault();
                     this.processTransactionForm();
                 });
+                document.getElementById('input-type').addEventListener('change', () => this.toggleCategoryField());
+                document.getElementById('open-paylater-modal').addEventListener('click', () => this.openPaylaterModal());
+                document.getElementById('open-impulse-modal').addEventListener('click', () => this.openImpulseModal());
+                document.getElementById('update-paylater-limit').addEventListener('click', () => this.updatePaylaterLimit());
+                document.getElementById('update-paylater-due').addEventListener('click', () => this.updatePaylaterDueDate());
+                document.getElementById('pay-paylater-debt').addEventListener('click', () => this.payPaylaterDebt());
+                document.getElementById('update-impulse-budget').addEventListener('click', () => this.updateImpulseBudget());
+                document.getElementById('cancel-impulsive-transaction').addEventListener('click', () => this.cancelImpulsiveTransaction());
+                document.getElementById('force-impulsive-transaction').addEventListener('click', () => this.forceImpulsiveTransaction());
+                document.getElementById('pay-due-now').addEventListener('click', () => {
+                    this.closeModals();
+                    this.openPaylaterModal();
+                });
+                document.querySelectorAll('[data-close-modal]').forEach((button) => {
+                    button.addEventListener('click', () => this.closeModals());
+                });
             }
 
             // --- UI Updaters ---
@@ -297,9 +313,9 @@
                 const catContainer = document.getElementById('category-container');
                 // Tampilkan field kategori HANYA jika pengeluaran pakai saldo dompet
                 if (type === 'expense') {
-                    catContainer.style.display = 'block';
+                    catContainer.classList.remove('hidden');
                 } else {
-                    catContainer.style.display = 'none';
+                    catContainer.classList.add('hidden');
                 }
             }
 
